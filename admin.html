@@ -278,8 +278,8 @@ function saveExtras(){settings.extra=+document.getElementById('extraPrice').valu
 document.getElementById('shopTitle').textContent=settings.shopName;document.getElementById('shopTagline').textContent=settings.shopPhrase;document.title=settings.shopName+' | Pedidos';applyHeaderPhoto();renderAll();toggleAddress();togglePayment();updateSendButton();
 
 // ===== SINCRONIZAÇÃO CENTRAL LR AÇAITERIA =====
-const MP_SUPABASE_URL='https://SEU-PROJETO-LR.supabase.co';
-const MP_SUPABASE_KEY='COLE_A_CHAVE_PUBLICA_DO_SUPABASE_DA_LR';
+const MP_SUPABASE_URL='https://opmhhtimpdpluyifvjci.supabase.co';
+const MP_SUPABASE_KEY='sb_publishable_DQzve-QfLBUcqIDCCcmhrQ_2lSYlLi_';
 const mpDb=window.supabase.createClient(MP_SUPABASE_URL,MP_SUPABASE_KEY);
 let lrAdminSession=null;
 let mpRemoteReady=false;
