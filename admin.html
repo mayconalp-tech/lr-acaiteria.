@@ -231,7 +231,7 @@ function togglePdvPickerOption(btn){
 }
 function closePdvPicker(){document.getElementById('pdvPickerModal').classList.add('hidden');updatePdvPickerLabels();activePdvPicker='';}
 function selectedValues(id){const el=document.getElementById(id);return el?[...el.selectedOptions].map(o=>o.value).filter(Boolean):[];}
-function cashOpeningKey(){return 'mpCashOpening:'+new Date().toLocaleDateString('en-CA');}
+function cashOpeningKey(){return 'lrCashOpening:'+new Date().toLocaleDateString('en-CA');}
 function loadCashOpening(){const val=localStorage.getItem(cashOpeningKey());const input=document.getElementById('cashOpening');const out=document.getElementById('cashOpeningValue');const status=document.getElementById('cashOpeningStatus');if(input)input.value=val??'0';if(out)out.textContent=money(Number(val||0));if(status)status.textContent=val===null?'Abertura ainda não informada hoje.':'Abertura salva hoje. Você pode editar o valor acima.';}
 function saveCashOpening(){const input=document.getElementById('cashOpening');const n=Number(input?.value);if(!Number.isFinite(n)||n<0)return alert('Informe um valor válido para a abertura do caixa.');localStorage.setItem(cashOpeningKey(),String(n));loadCashOpening();alert('Abertura de caixa salva.');}
 function updatePdvTotal(){const q=Math.max(1,Number(document.getElementById('pdvQty')?.value||1));const p=Math.max(0,Number(document.getElementById('pdvPrice')?.value||0));const out=document.getElementById('pdvTotal');if(out)out.textContent=money(q*p);}
