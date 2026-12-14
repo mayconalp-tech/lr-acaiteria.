@@ -393,38 +393,65 @@ async function logout(){
 }
 async function sendOrder(){
   if(!cart.length)return alert('Adicione pelo menos um item.');
-  let name=document.getElementById('customer').value.trim();
+  const name=document.getElementById('customer').value.trim();
   if(!name)return alert('Informe seu nome.');
-  let fulfill=document.getElementById('fulfillment').value,addr=document.getElementById('address').value.trim();
+  const fulfill=document.getElementById('fulfillment').value;
+  const addr=document.getElementById('address').value.trim();
   if(fulfill==='Entrega'&&!addr)return alert('Informe o endereço para entrega.');
-  let pay=document.getElementById('payment').value;
-  let splitPix=0,splitCash=0;
+  const pay=document.getElementById('payment').value;
   if((pay==='Pix'||pay==='Pix e Dinheiro')&&!settings.pix)return alert('A loja ainda não cadastrou a chave Pix. Entre em contato pelo WhatsApp.');
   if((pay==='Pix'||pay==='Pix e Dinheiro')&&!document.getElementById('pixPaidConfirm').checked)return alert('Faça o pagamento via Pix e marque a confirmação antes de enviar o pedido.');
-  if(pay==='Pix e Dinheiro'){splitPix=Math.round(Number(document.getElementById('splitPixAmount').value||0)*100)/100;splitCash=Math.round(Number(document.getElementById('splitCashAmount').value||0)*100)/100;if(splitPix<=0||splitCash<=0||Math.round((splitPix+splitCash)*100)!==Math.round(total()*100))return alert('Os valores de Pix e dinheiro precisam ser maiores que zero e somar exatamente o total do pedido.');}
-  let msg=`🍇 *NOVO PEDIDO — LR AÇAITERIA*\n*Cliente:* ${name}\n*Contato:* ${document.getElementById('phone').value}\n*Recebimento:* ${fulfill}${fulfill==='Entrega'?' — '+addr:''}\n\n*ITENS:*\n`;
+  let splitPix=0,splitCash=0;
+  if(pay==='Pix e Dinheiro'){
+    splitPix=Math.round(Number(document.getElementById('splitPixAmount').value||0)*100)/100;
+    splitCash=Math.round(Number(document.getElementById('splitCashAmount').value||0)*100)/100;
+    if(splitPix<=0||splitCash<=0||Math.round((splitPix+splitCash)*100)!==Math.round(total()*100))return alert('Os valores de Pix e dinheiro precisam ser maiores que zero e somar exatamente o total do pedido.');
+  }
+  const phone=(document.getElementById('phone').value||'').trim();
+  let msg=`🍇 *NOVO PEDIDO — LR AÇAITERIA*\n*Cliente:* ${name}\n*Contato:* ${phone}\n*Recebimento:* ${fulfill}${fulfill==='Entrega'?' — '+addr:''}\n\n*ITENS:*\n`;
   cart.forEach((x,i)=>{msg+=`\n${i+1}) ${x.qty}x ${x.size} — ${(x.flavors||[x.flavor]).filter(Boolean).join(' + ')} (${money(x.unit)} cada)\nAcompanhamentos: ${x.selected.toppings.join(', ')||'—'}\nFrutas: ${x.selected.fruits.join(', ')||'—'}\nCaldas: ${x.selected.sauces.join(', ')||'—'}\nAdicionais: ${(x.selected.addons||[]).map(addonLabel).join(', ')||'—'}${x.note?'\nObs.: '+x.note:''}`});
   msg+=`\n\n*TOTAL: ${money(total())}*\n*Pagamento:* ${pay==='Pix e Dinheiro'?`Pix: ${money(splitPix)} + Dinheiro: ${money(splitCash)}`:pay}${(pay==='Dinheiro'||pay==='Pix e Dinheiro')?' — '+(document.getElementById('change').value||'sem troco informado'):''}\n*Observações:* ${document.getElementById('orderNote').value||'—'}`;
   if(pay==='Pix'||pay==='Pix e Dinheiro')msg+=`\n*Chave Pix da loja:* ${settings.pix}`;
   if((pay==='Pix'||pay==='Pix e Dinheiro')&&settings.ton)msg+=`\n*Link Ton (opcional):* ${settings.ton}`;
-  const waUrl='https://wa.me/'+settings.wa+'?text='+encodeURIComponent(msg);
-  const waWindow=window.open('about:blank','_blank');
-  const orderPayload={customer_name:name,total:total(),status:'Recebido',details:{summary:msg,phone:document.getElementById('phone').value,fulfillment:fulfill,address:addr,payment:pay,payment_breakdown:pay==='Pix e Dinheiro'?{pix:splitPix,cash:splitCash}:null,items:cart,order_note:document.getElementById('orderNote').value}};
+
+  // Normaliza o telefone para o formato internacional exigido pelo WhatsApp.
+  let waNumber=String(settings.wa||'').replace(/\D/g,'');
+  if(waNumber.startsWith('0'))waNumber=waNumber.replace(/^0+/, '');
+  if(waNumber&&!waNumber.startsWith('55'))waNumber='55'+waNumber;
+  if(!waNumber||waNumber.length<12||waNumber.length>13)return alert('O WhatsApp da loja está inválido. Confira o número nas configurações do aplicativo.');
+  const waUrl='https://wa.me/'+waNumber+'?text='+encodeURIComponent(msg);
+
+  // Abre o destino diretamente durante o toque do usuário, sem aba em branco.
+  // Isso evita que o navegador do celular bloqueie a abertura após a espera do Supabase.
+  const waWindow=window.open(waUrl,'_blank');
+  const orderPayload={customer_name:name,total:total(),status:'Recebido',details:{summary:msg,phone,fulfillment:fulfill,address:addr,payment:pay,payment_breakdown:pay==='Pix e Dinheiro'?{pix:splitPix,cash:splitCash}:null,items:cart,order_note:document.getElementById('orderNote').value}};
   try{
     const {error}=await mpDb.from('orders').insert(orderPayload);
     if(error){
-      if(waWindow)waWindow.close();
       console.error('Erro Supabase ao registrar pedido:',error);
       const extra=[error.code,error.message,error.details,error.hint].filter(Boolean).join('\n');
-      return alert('O Supabase recusou o pedido. Envie esta mensagem para conferirmos:\n'+(extra||'Erro sem detalhes retornados.'));
+      alert('O WhatsApp foi acionado, mas o Supabase não registrou o pedido. Não feche esta tela antes de conferir com a loja.\n\n'+(extra||'Erro sem detalhes retornados.'));
+      return;
     }
   }catch(error){
-    if(waWindow)waWindow.close();
     console.error('Falha de conexão ao registrar pedido:',error);
-    return alert('Não foi possível falar com o Supabase. Confira a conexão e tente novamente.\nDetalhe: '+(error?.message||String(error)));
+    alert('O WhatsApp foi acionado, mas não foi possível registrar o pedido no Supabase. Confira a conexão.\nDetalhe: '+(error?.message||String(error)));
+    return;
   }
-  if(waWindow)waWindow.location=waUrl;else alert('Pedido registrado! Abra o WhatsApp para enviar a mensagem à loja.');
-  cart=[];editingCartIndex=-1;document.querySelector('#menu .row button.primary').textContent='Adicionar ao carrinho';document.getElementById('count').textContent='0';document.getElementById('pixPaidConfirm').checked=false;document.getElementById('splitPixAmount').value='';document.getElementById('splitCashAmount').value='';show('menu');
+  if(!waWindow){
+    // Alternativa para navegadores que bloqueiam nova aba: encaminha na própria aba.
+    alert('Pedido registrado! O navegador bloqueou a nova janela. Toque em OK para abrir o WhatsApp.');
+    window.location.href=waUrl;
+    return;
+  }
+  cart=[];editingCartIndex=-1;
+  const addButton=document.querySelector('#menu .row button.primary');
+  if(addButton)addButton.textContent='Adicionar ao carrinho';
+  document.getElementById('count').textContent='0';
+  document.getElementById('pixPaidConfirm').checked=false;
+  document.getElementById('splitPixAmount').value='';
+  document.getElementById('splitCashAmount').value='';
+  show('menu');
 }
 async function saveSettings(){
   settings.shopName=document.getElementById('shopName').value.trim()||'LR Açaiteria';
