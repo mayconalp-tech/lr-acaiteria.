@@ -1,0 +1,16 @@
+LR AÇAITeria — cópia independente do aplicativo
+
+Arquivos:
+- index.html: aplicativo do cliente
+- admin.html: painel administrativo/PDV
+- logo-lr.webp: logo enviada para a LR Açaiteria
+
+IMPORTANTE: esta cópia NÃO está publicada e ainda NÃO está conectada a um banco próprio.
+Não use a URL/chave do Supabase da MP Esquina do Açaí. Os campos no código estão como marcadores.
+
+Antes de publicar, é necessário criar um projeto Supabase exclusivo para a LR Açaiteria, configurar nele as tabelas/políticas e substituir nos DOIS HTMLs:
+- MP_SUPABASE_URL: URL do novo projeto LR
+- MP_SUPABASE_KEY: chave pública (publishable/anon) do novo projeto LR
+
+Também falta cadastrar no painel da LR o WhatsApp que receberá os pedidos e a chave Pix da loja.
+Não publique até concluir essa configuração, para evitar falhas e mistura de pedidos.
