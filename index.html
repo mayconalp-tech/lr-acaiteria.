@@ -421,9 +421,8 @@ async function sendOrder(){
   if(!waNumber||waNumber.length<12||waNumber.length>13)return alert('O WhatsApp da loja está inválido. Confira o número nas configurações do aplicativo.');
   const waUrl='https://wa.me/'+waNumber+'?text='+encodeURIComponent(msg);
 
-  // Abre o destino diretamente durante o toque do usuário, sem aba em branco.
-  // Isso evita que o navegador do celular bloqueie a abertura após a espera do Supabase.
-  const waWindow=window.open(waUrl,'_blank');
+  // Registra primeiro e navega na mesma aba para o WhatsApp.
+  // A navegação na mesma aba evita o bloqueio de pop-ups em navegadores Android.
   const orderPayload={customer_name:name,total:total(),status:'Recebido',details:{summary:msg,phone,fulfillment:fulfill,address:addr,payment:pay,payment_breakdown:pay==='Pix e Dinheiro'?{pix:splitPix,cash:splitCash}:null,items:cart,order_note:document.getElementById('orderNote').value}};
   try{
     const {error}=await mpDb.from('orders').insert(orderPayload);
@@ -438,12 +437,9 @@ async function sendOrder(){
     alert('O WhatsApp foi acionado, mas não foi possível registrar o pedido no Supabase. Confira a conexão.\nDetalhe: '+(error?.message||String(error)));
     return;
   }
-  if(!waWindow){
-    // Alternativa para navegadores que bloqueiam nova aba: encaminha na própria aba.
-    alert('Pedido registrado! O navegador bloqueou a nova janela. Toque em OK para abrir o WhatsApp.');
-    window.location.href=waUrl;
-    return;
-  }
+  // Abre o WhatsApp diretamente após confirmar o registro do pedido.
+  // Usa a própria aba para não depender de permissões de pop-up.
+  window.location.assign(waUrl);
   cart=[];editingCartIndex=-1;
   const addButton=document.querySelector('#menu .row button.primary');
   if(addButton)addButton.textContent='Adicionar ao carrinho';
